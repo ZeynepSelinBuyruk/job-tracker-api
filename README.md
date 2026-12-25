@@ -1,8 +1,8 @@
-# Job Tracker API
+# Job Tracker
 
-A REST API for keeping track of job and internship applications: where you applied, what stage each application is at, and how your search is going.
+A web app for keeping track of job and internship applications: where you applied, what stage each application is at, and how your search is going.
 
-Built with ASP.NET Core 10, Entity Framework Core and PostgreSQL.
+The API is built with ASP.NET Core 10, Entity Framework Core and PostgreSQL. The interface is built with React and TypeScript.
 
 ## Features
 
@@ -13,24 +13,52 @@ Built with ASP.NET Core 10, Entity Framework Core and PostgreSQL.
 
 ## Run it
 
-You need Docker.
+Both ways open the app at <http://localhost:8080>. The API's docs page is at <http://localhost:8080/scalar>; to send requests from it, call `register` and paste the `accessToken` into the authentication box.
 
-```bash
-cp .env.example .env   # then fill in the two values
-docker compose up --build
-```
+### With Docker
 
-Open <http://localhost:8080/scalar> to browse the API and send requests. Call `register` first, then paste the `accessToken` into the page's authentication box.
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), and it must be running.
 
-To run the API outside Docker, for example with a debugger, you also need the .NET 10 SDK:
+1. Copy `.env.example` to a new file named `.env` and fill in the two values.
+2. Run `docker compose up --build` in the project folder.
 
-```bash
-docker compose up -d db
-cd src/JobTracker.Api
-dotnet user-secrets set "Jwt:Key" "<at least 32 characters>"
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Database=jobtracker;Username=jobtracker;Password=<from .env>"
-dotnet run
-```
+If the `api` container stops right away, `docker compose logs api` shows the reason. Usually `JWT_KEY` is shorter than 32 characters.
+
+### Without Docker
+
+You need the .NET 10 SDK, Node.js 22 or newer and PostgreSQL.
+
+1. Create a database, for example in pgAdmin or `psql`:
+
+   ```sql
+   CREATE ROLE jobtracker LOGIN PASSWORD '<choose a password>';
+   CREATE DATABASE jobtracker OWNER jobtracker;
+   ```
+
+2. Build the interface:
+
+   ```bash
+   cd web
+   npm install
+   npm run build
+   ```
+
+3. Save the settings and start the API. The settings are kept in your user profile, outside the project:
+
+   ```bash
+   cd ../src/JobTracker.Api
+   dotnet user-secrets set "Jwt:Key" "<at least 32 characters>"
+   dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Database=jobtracker;Username=jobtracker;Password=<the password>"
+   dotnet run
+   ```
+
+The API creates the tables when it starts.
+
+### While developing
+
+Keep `dotnet run` going and start `npm run dev` in `web`. The address it prints reloads as you edit the interface and passes `/api` requests on to the API.
+
+To use the database from Docker with `dotnet run`, start it with `docker compose up -d db` and add `Port=5433` to the connection string.
 
 ## Endpoints
 
@@ -59,9 +87,10 @@ GET /api/applications?status=Interview&search=backend&appliedFrom=2026-01-01
 
 ```bash
 dotnet test
+cd web && npm test
 ```
 
-The tests call the API over HTTP and use a real PostgreSQL, which they start in Docker by themselves.
+The API tests call the API over HTTP and use a real PostgreSQL, which they start in Docker by themselves, so Docker must be running.
 
 ## How it is organised
 
@@ -72,8 +101,14 @@ src/JobTracker.Api/
   Statistics/      statistics endpoint
   Domain/          the entities and their rules
   Data/            database context and migrations
-  Infrastructure/  rate limiting and API docs setup
+  Infrastructure/  rate limiting, API docs and serving the web app
 tests/JobTracker.Api.Tests/
+web/src/
+  api/             calls to the API and the signed-in session
+  auth/            sign-in page
+  applications/    list, filters and forms
+  statistics/      numbers and monthly chart
+  ui/              small shared pieces
 ```
 
 ## Design decisions
@@ -81,4 +116,6 @@ tests/JobTracker.Api.Tests/
 - **Another user's application returns 404, not 403.** A 403 would confirm that the id exists.
 - **Status has its own endpoint.** Changing it also writes a history entry, so it cannot be changed as a side effect of editing other fields. The history is what makes the interview rate correct for applications that were rejected later.
 - **Refresh tokens are stored as hashes and work once.** If a used token comes back, it may have been stolen, so all of that user's sessions end.
+- **The API serves the interface.** Both share one address and one container, so there is no CORS setup and only one thing to deploy.
+- **The browser renews tokens one request at a time.** Reusing a refresh token ends every session, so a lock stops two requests or two tabs from sending the same one.
 - **Tests use PostgreSQL instead of an in-memory database.** Text search and date grouping run in the database, and an in-memory substitute would not behave the same.

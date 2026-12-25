@@ -3,3 +3,6 @@
 .git
 .env
 tests
+**/node_modules
+**/dist
+src/JobTracker.Api/wwwroot
