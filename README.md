@@ -4,12 +4,25 @@ A web app for keeping track of job and internship applications: where you applie
 
 The API is built with ASP.NET Core 10, Entity Framework Core and PostgreSQL. The interface is built with React and TypeScript.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/applications-dark.png">
+  <img src="docs/images/applications.png" alt="The applications page: totals, a monthly chart, filters and a list of applications with their status">
+</picture>
+
 ## Features
 
 - Sign-up and sign-in with short-lived access tokens and single-use refresh tokens
 - Applications with a status (`Applied`, `Interview`, `Offer`, `Rejected`) and a history of every status change
 - Filtering by status, type, date and text, with sorting and paging
 - Statistics: totals per status and month, response rate and interview rate
+
+## Screenshots
+
+| Details and status history | On a phone |
+| --- | --- |
+| <img src="docs/images/details.png" width="620" alt="The details of one application, with the date of each status change above the form"> | <img src="docs/images/mobile.png" width="230" alt="The applications page on a narrow screen"> |
+
+The companies and applications in the pictures are made up.
 
 ## Run it
 
