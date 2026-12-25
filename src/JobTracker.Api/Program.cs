@@ -17,7 +17,7 @@ var services = builder.Services;
 services.AddSingleton(TimeProvider.System);
 services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
-        builder.Configuration.GetConnectionString("Default"),
+        DatabaseConnection.Parse(builder.Configuration.GetConnectionString("Default")),
         // A hosted database may sleep when idle and drop its connections, so try again.
         npgsql => npgsql.EnableRetryOnFailure()));
 

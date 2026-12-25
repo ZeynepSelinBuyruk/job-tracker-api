@@ -141,7 +141,7 @@ The API tests call the API over HTTP and use a real PostgreSQL, which they start
 
 The app can be hosted for free on [Render](https://render.com), with its database on [Neon](https://neon.com):
 
-1. Create a Neon project in the Frankfurt region. In its **Connect** window choose **.NET** and copy the connection string.
+1. Create a Neon project in the Frankfurt region. Copy the connection string from its **Connect** window.
 2. In Render, choose **New > Blueprint**, pick this repository and paste the connection string when asked. `render.yaml` holds the other settings.
 
 The free app sleeps after 15 minutes without visitors, and the next visit takes about a minute to wake it.

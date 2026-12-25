@@ -11,7 +11,7 @@ services:
       # The port the container listens on.
       - key: PORT
         value: "8080"
-      # Render asks for this once. It is the .NET connection string of the Neon database.
+      # Render asks for this once. It is the connection string from Neon's Connect window.
       - key: ConnectionStrings__Default
         sync: false
       - key: Jwt__Key
