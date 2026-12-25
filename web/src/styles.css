@@ -93,6 +93,8 @@ textarea { resize: vertical; }
 }
 .auth form { width: 100%; margin: 0.75rem 0; text-align: start; }
 
+.demo { display: grid; gap: 0.5rem; justify-items: center; width: 100%; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+
 /* Page */
 
 .top-bar {
