@@ -486,3 +486,7 @@ $RECYCLE.BIN/
 *.pfx
 *.p12
 appsettings.*.local.json
+
+# Web app
+node_modules/
+src/JobTracker.Api/wwwroot/

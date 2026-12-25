@@ -7,7 +7,8 @@ services:
       POSTGRES_USER: jobtracker
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "127.0.0.1:5432:5432"
+      # 5433, because a PostgreSQL installed on the computer already uses 5432.
+      - "127.0.0.1:5433:5432"
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:

@@ -89,6 +89,7 @@ else
     app.UseHttpsRedirection();
 }
 
+app.UseWebApp();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
