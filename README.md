@@ -14,6 +14,7 @@ The API is built with ASP.NET Core 10, Entity Framework Core and PostgreSQL. The
 - Sign-up and sign-in with short-lived access tokens and single-use refresh tokens
 - Applications with a status (`Applied`, `Interview`, `Offer`, `Rejected`) and a history of every status change
 - Filtering by status, type, date and text, with sorting and paging
+- A demo that needs no sign-up: every visitor gets a temporary account with sample data
 - Statistics: totals per status and month, response rate and interview rate
 
 ## Screenshots
@@ -73,12 +74,22 @@ Keep `dotnet run` going and start `npm run dev` in `web`. The address it prints 
 
 To use the database from Docker with `dotnet run`, start it with `docker compose up -d db` and add `Port=5433` to the connection string.
 
+## Put it online
+
+The repository is ready for a free setup with [Neon](https://neon.com) for the database and [Render](https://render.com) for the app:
+
+1. Create a Neon project in the Frankfurt region. In its **Connect** window choose **.NET** and copy the connection string.
+2. In Render, choose **New > Blueprint**, pick this repository and paste the connection string when asked. `render.yaml` holds the other settings.
+
+The free app sleeps after 15 minutes without visitors, and the next visit takes about a minute to wake it.
+
 ## Endpoints
 
 | Method | Path | What it does |
 | --- | --- | --- |
 | POST | `/api/auth/register` | Create an account and get tokens |
 | POST | `/api/auth/login` | Get tokens |
+| POST | `/api/auth/demo` | Get tokens for a temporary account with sample data |
 | POST | `/api/auth/refresh` | Swap a refresh token for a new pair |
 | POST | `/api/auth/logout` | Revoke a refresh token |
 | GET | `/api/applications` | List, filter, sort and page |
@@ -131,4 +142,5 @@ web/src/
 - **Refresh tokens are stored as hashes and work once.** If a used token comes back, it may have been stolen, so all of that user's sessions end.
 - **The API serves the interface.** Both share one address and one container, so there is no CORS setup and only one thing to deploy.
 - **The browser renews tokens one request at a time.** Reusing a refresh token ends every session, so a lock stops two requests or two tabs from sending the same one.
+- **Demo visitors do not share an account.** Each gets a new one, so nobody sees or breaks someone else's data. Starting a demo also deletes the ones older than 24 hours, so no background job is needed.
 - **Tests use PostgreSQL instead of an in-memory database.** Text search and date grouping run in the database, and an in-memory substitute would not behave the same.

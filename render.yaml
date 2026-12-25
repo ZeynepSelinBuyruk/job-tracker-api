@@ -1,0 +1,26 @@
+# Render Blueprint: describes the live demo, so it can be set up from the repository.
+services:
+  - type: web
+    name: job-tracker
+    runtime: docker
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      # The port the container listens on.
+      - key: PORT
+        value: "8080"
+      # Render asks for this once. It is the .NET connection string of the Neon database.
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      - key: Database__MigrateOnStartup
+        value: "true"
+      # Requests arrive through Render's proxy, which passes on the visitor's address.
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      # Higher than the default, because visitors may still share an address behind the proxies.
+      - key: RateLimiting__AuthRequestsPerMinute
+        value: "60"

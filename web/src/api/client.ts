@@ -33,6 +33,10 @@ export async function register(email: string, password: string) {
   saveSession(await read<Tokens>(await send('POST', '/api/auth/register', { email, password })))
 }
 
+export async function startDemo() {
+  saveSession(await read<Tokens>(await send('POST', '/api/auth/demo')))
+}
+
 export async function signOut() {
   const refreshToken = getRefreshToken()
   clearSession()

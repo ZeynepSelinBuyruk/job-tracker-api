@@ -14,6 +14,7 @@ namespace JobTracker.Api.Auth;
 public class AuthController(
     UserManager<AppUser> users,
     TokenService tokens,
+    DemoService demo,
     ILogger<AuthController> logger) : ControllerBase
 {
     [HttpPost("register")]
@@ -63,6 +64,15 @@ public class AuthController(
 
         await users.ResetAccessFailedCountAsync(user);
         return Ok(await tokens.IssueAsync(user.Id, ct));
+    }
+
+    /// <summary>Signs the visitor in to a new temporary account that already has sample applications.</summary>
+    [HttpPost("demo")]
+    [ProducesResponseType<TokenResponse>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> StartDemo(CancellationToken ct)
+    {
+        var userId = await demo.CreateAccountAsync(ct);
+        return StatusCode(StatusCodes.Status201Created, await tokens.IssueAsync(userId, ct));
     }
 
     [HttpPost("refresh")]

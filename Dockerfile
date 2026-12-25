@@ -11,10 +11,12 @@ WORKDIR /source
 # Restore in its own layer, so changing code does not download the packages again.
 COPY Directory.Build.props global.json ./
 COPY src/JobTracker.Api/JobTracker.Api.csproj src/JobTracker.Api/
-RUN dotnet restore src/JobTracker.Api
+RUN dotnet restore src/JobTracker.Api --use-current-runtime -p:PublishReadyToRun=true
 
 COPY src/ src/
-RUN dotnet publish src/JobTracker.Api --no-restore -o /app
+# ReadyToRun compiles ahead of time, so the first requests are fast even on a small server.
+RUN dotnet publish src/JobTracker.Api --no-restore --use-current-runtime --no-self-contained \
+    -p:PublishReadyToRun=true -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { register, signIn } from '../api/client'
+import { register, signIn, startDemo } from '../api/client'
 import { ErrorMessage } from '../ui/ErrorMessage'
 
 export function AuthPage() {
@@ -10,6 +10,8 @@ export function AuthPage() {
   const submit = useMutation({
     mutationFn: () => (isNew ? register(email, password) : signIn(email, password)),
   })
+
+  const demo = useMutation({ mutationFn: startDemo })
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -69,6 +71,14 @@ export function AuthPage() {
           {isNew ? 'Sign in' : 'Create an account'}
         </button>
       </p>
+
+      <div className="demo">
+        <button className="button" disabled={demo.isPending} onClick={() => demo.mutate()}>
+          {demo.isPending ? 'Preparing the demo…' : 'Try the demo'}
+        </button>
+        <p className="hint">Sample data, no sign-up. Your changes are deleted after 24 hours.</p>
+        <ErrorMessage error={demo.error} />
+      </div>
     </main>
   )
 }

@@ -16,7 +16,10 @@ var services = builder.Services;
 
 services.AddSingleton(TimeProvider.System);
 services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("Default"),
+        // A hosted database may sleep when idle and drop its connections, so try again.
+        npgsql => npgsql.EnableRetryOnFailure()));
 
 // Identity hashes passwords and locks an account after repeated wrong attempts.
 services.AddIdentityCore<AppUser>(options =>
@@ -59,6 +62,7 @@ services.AddAuthorizationBuilder()
 
 services.AddAuthRateLimiting();
 services.AddScoped<TokenService>();
+services.AddScoped<DemoService>();
 services.AddScoped<ApplicationService>();
 
 // Enums travel as names ("Interview"), not numbers. The API docs read the second setting.
@@ -79,14 +83,17 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
     app.MapScalarApiReference().AllowAnonymous();
-
-    await using var scope = app.Services.CreateAsyncScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 else
 {
     app.UseHsts();
     app.UseHttpsRedirection();
+}
+
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
 app.UseWebApp();
