@@ -25,9 +25,60 @@ The API is built with ASP.NET Core 10, Entity Framework Core and PostgreSQL. The
 
 The companies and applications in the pictures are made up.
 
-## Run it
+## Design decisions
 
-Both ways open the app at <http://localhost:8080>. The API's docs page is at <http://localhost:8080/scalar>; to send requests from it, call `register` and paste the `accessToken` into the authentication box.
+- **Another user's application returns 404, not 403.** A 403 would confirm that the id exists.
+- **Status has its own endpoint.** Changing it also writes a history entry, so it cannot be changed as a side effect of editing other fields. The history is what makes the interview rate correct for applications that were rejected later.
+- **Refresh tokens are stored as hashes and work once.** If a used token comes back, it may have been stolen, so all of that user's sessions end.
+- **The API serves the interface.** Both share one address and one container, so there is no CORS setup and only one thing to deploy.
+- **The browser renews tokens one request at a time.** Reusing a refresh token ends every session, so a lock stops two requests or two tabs from sending the same one.
+- **Demo visitors do not share an account.** Each gets a new one, so nobody sees or breaks someone else's data. Starting a demo also deletes the ones older than 24 hours, so no background job is needed.
+- **Tests use PostgreSQL instead of an in-memory database.** Text search and date grouping run in the database, and an in-memory substitute would not behave the same.
+
+## API
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Create an account and get tokens |
+| POST | `/api/auth/login` | Get tokens |
+| POST | `/api/auth/demo` | Get tokens for a temporary account with sample data |
+| POST | `/api/auth/refresh` | Swap a refresh token for a new pair |
+| POST | `/api/auth/logout` | Revoke a refresh token |
+| GET | `/api/applications` | List, filter, sort and page |
+| POST | `/api/applications` | Add an application |
+| GET | `/api/applications/{id}` | Get one application |
+| PUT | `/api/applications/{id}` | Edit its details |
+| PATCH | `/api/applications/{id}/status` | Move it to another status |
+| GET | `/api/applications/{id}/history` | See its status changes |
+| DELETE | `/api/applications/{id}` | Delete it |
+| GET | `/api/statistics` | Get the numbers for all your applications |
+
+The list accepts `status`, `type`, `search`, `appliedFrom`, `appliedTo`, `sort` (`Newest`, `Oldest`, `Company`), `page` and `pageSize`:
+
+```
+GET /api/applications?status=Interview&search=backend&appliedFrom=2026-01-01
+```
+
+## Project structure
+
+```
+src/JobTracker.Api/
+  Auth/            sign-in endpoints and tokens
+  Applications/    application endpoints and queries
+  Statistics/      statistics endpoint
+  Domain/          the entities and their rules
+  Data/            database context and migrations
+  Infrastructure/  rate limiting, API docs and serving the web app
+tests/JobTracker.Api.Tests/
+web/src/
+  api/             calls to the API and the signed-in session
+  auth/            sign-in page
+  applications/    list, filters and forms
+  statistics/      numbers and monthly chart
+  ui/              small shared pieces
+```
+
+## Local setup
 
 ### With Docker
 
@@ -35,6 +86,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), and 
 
 1. Copy `.env.example` to a new file named `.env` and fill in the two values.
 2. Run `docker compose up --build` in the project folder.
+3. Open `localhost:8080` in the browser.
 
 If the `api` container stops right away, `docker compose logs api` shows the reason. Usually `JWT_KEY` is shorter than 32 characters.
 
@@ -66,46 +118,15 @@ You need the .NET 10 SDK, Node.js 22 or newer and PostgreSQL.
    dotnet run
    ```
 
-The API creates the tables when it starts.
+The API creates the tables when it starts. Open `localhost:8080` in the browser.
 
-### While developing
+### Development
+
+The API docs are at `localhost:8080/scalar`. To send requests from that page, call `register` and paste the `accessToken` into the authentication box.
 
 Keep `dotnet run` going and start `npm run dev` in `web`. The address it prints reloads as you edit the interface and passes `/api` requests on to the API.
 
 To use the database from Docker with `dotnet run`, start it with `docker compose up -d db` and add `Port=5433` to the connection string.
-
-## Put it online
-
-The repository is ready for a free setup with [Neon](https://neon.com) for the database and [Render](https://render.com) for the app:
-
-1. Create a Neon project in the Frankfurt region. In its **Connect** window choose **.NET** and copy the connection string.
-2. In Render, choose **New > Blueprint**, pick this repository and paste the connection string when asked. `render.yaml` holds the other settings.
-
-The free app sleeps after 15 minutes without visitors, and the next visit takes about a minute to wake it.
-
-## Endpoints
-
-| Method | Path | What it does |
-| --- | --- | --- |
-| POST | `/api/auth/register` | Create an account and get tokens |
-| POST | `/api/auth/login` | Get tokens |
-| POST | `/api/auth/demo` | Get tokens for a temporary account with sample data |
-| POST | `/api/auth/refresh` | Swap a refresh token for a new pair |
-| POST | `/api/auth/logout` | Revoke a refresh token |
-| GET | `/api/applications` | List, filter, sort and page |
-| POST | `/api/applications` | Add an application |
-| GET | `/api/applications/{id}` | Get one application |
-| PUT | `/api/applications/{id}` | Edit its details |
-| PATCH | `/api/applications/{id}/status` | Move it to another status |
-| GET | `/api/applications/{id}/history` | See its status changes |
-| DELETE | `/api/applications/{id}` | Delete it |
-| GET | `/api/statistics` | Get the numbers for all your applications |
-
-The list accepts `status`, `type`, `search`, `appliedFrom`, `appliedTo`, `sort` (`Newest`, `Oldest`, `Company`), `page` and `pageSize`:
-
-```
-GET /api/applications?status=Interview&search=backend&appliedFrom=2026-01-01
-```
 
 ## Tests
 
@@ -116,31 +137,11 @@ cd web && npm test
 
 The API tests call the API over HTTP and use a real PostgreSQL, which they start in Docker by themselves, so Docker must be running.
 
-## How it is organised
+## Deployment
 
-```
-src/JobTracker.Api/
-  Auth/            sign-in endpoints and tokens
-  Applications/    application endpoints and queries
-  Statistics/      statistics endpoint
-  Domain/          the entities and their rules
-  Data/            database context and migrations
-  Infrastructure/  rate limiting, API docs and serving the web app
-tests/JobTracker.Api.Tests/
-web/src/
-  api/             calls to the API and the signed-in session
-  auth/            sign-in page
-  applications/    list, filters and forms
-  statistics/      numbers and monthly chart
-  ui/              small shared pieces
-```
+The app can be hosted for free on [Render](https://render.com), with its database on [Neon](https://neon.com):
 
-## Design decisions
+1. Create a Neon project in the Frankfurt region. In its **Connect** window choose **.NET** and copy the connection string.
+2. In Render, choose **New > Blueprint**, pick this repository and paste the connection string when asked. `render.yaml` holds the other settings.
 
-- **Another user's application returns 404, not 403.** A 403 would confirm that the id exists.
-- **Status has its own endpoint.** Changing it also writes a history entry, so it cannot be changed as a side effect of editing other fields. The history is what makes the interview rate correct for applications that were rejected later.
-- **Refresh tokens are stored as hashes and work once.** If a used token comes back, it may have been stolen, so all of that user's sessions end.
-- **The API serves the interface.** Both share one address and one container, so there is no CORS setup and only one thing to deploy.
-- **The browser renews tokens one request at a time.** Reusing a refresh token ends every session, so a lock stops two requests or two tabs from sending the same one.
-- **Demo visitors do not share an account.** Each gets a new one, so nobody sees or breaks someone else's data. Starting a demo also deletes the ones older than 24 hours, so no background job is needed.
-- **Tests use PostgreSQL instead of an in-memory database.** Text search and date grouping run in the database, and an in-memory substitute would not behave the same.
+The free app sleeps after 15 minutes without visitors, and the next visit takes about a minute to wake it.
