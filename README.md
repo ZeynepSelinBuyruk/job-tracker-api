@@ -2,6 +2,8 @@
 
 A web app for keeping track of job and internship applications: where you applied, what stage each application is at, and how your search is going.
 
+**[Live demo](https://job-tracker-i4od.onrender.com)**: press "Try the demo", no sign-up needed. The first visit can take about a minute, because the free server sleeps when nobody uses it.
+
 The API is built with ASP.NET Core 10, Entity Framework Core and PostgreSQL. The interface is built with React and TypeScript.
 
 <picture>
